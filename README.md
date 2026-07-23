@@ -70,7 +70,7 @@ pixi run build
 ```
 The first run downloads the toolchain + libraries (~500 MB into `.pixi/`); subsequent runs are cached. The `fictrac` and `configGui` executables land in `./build/`.
 
-To build with a FLIR or BASLER camera SDK, swap the task: `pixi run build-spinnaker`, `pixi run build-flycapture`, or `pixi run build-pylon`. See the [SDK section](#industrial-camera-installation-flycapture--spinnaker--pylon) below for the SDK install details.
+To build with a FLIR, BASLER, or LUCID camera SDK, swap the task: `pixi run build-spinnaker`, `pixi run build-flycapture`, `pixi run build-pylon`, or `pixi run build-arena`. See the [SDK section](#industrial-camera-installation-flycapture--spinnaker--pylon) below for the SDK install details.
 
 A **fresh `git clone` is fully relocatable** — it builds at any path on any machine, because the build directory (`build/`) and the pixi environment (`.pixi/`) are `.gitignore`d and regenerated locally, and all committed build files use relative paths. So the clone-and-build workflow above works no matter where you clone the repository.
 
@@ -179,7 +179,7 @@ Remember to update (i.e. clone) and re-build FicTrac occasionally, as the progra
 
 #### Industrial camera installation (FlyCapture / Spinnaker / Pylon)
 
-If you are using an industrial camera and are receiving error messages when FicTrac tries to connect to your camera, you may need to tell FicTrac to use the SDK provided with your camera, rather than the generic OpenCV interface. The instructions for switching to the camera's SDK are different for each manufacturer. Currently there is support for FLIR/PGR cameras via the Spinnaker SDK or the legacy FlyCapture SDK, and for Basler cameras via the Pylon SDK.
+If you are using an industrial camera and are receiving error messages when FicTrac tries to connect to your camera, you may need to tell FicTrac to use the SDK provided with your camera, rather than the generic OpenCV interface. The instructions for switching to the camera's SDK are different for each manufacturer. Currently there is support for FLIR/PGR cameras via the Spinnaker SDK or the legacy FlyCapture SDK, for Basler cameras via the Pylon SDK, and for LUCID GigE cameras via the Arena SDK.
 
 Each SDK has a matching pixi task and CMake option:
 
@@ -188,8 +188,9 @@ Each SDK has a matching pixi task and CMake option:
 | FLIR Spinnaker   | `pixi run build-spinnaker`   | `-D SPINNAKER=ON`   | Auto-detected on Linux (`/opt/spinnaker`, `/usr`) and Windows      |
 | FLIR FlyCapture  | `pixi run build-flycapture`  | `-D FLYCAPTURE=ON`  | Legacy USB2 PGR cameras; provide `-D PGR_DIR=...`                  |
 | Basler Pylon     | `pixi run build-pylon`       | `-D PYLON=ON`       | Provide `-D BASLER_DIR=...`                                        |
+| LUCID Arena      | `pixi run build-arena`       | `-D ARENA=ON`       | LUCID GigE cameras; `src_fn` is the camera serial number or IP     |
 
-All four pixi tasks (`build`, `build-spinnaker`, `build-flycapture`, `build-pylon`) share the same `./build` directory; switching tasks reconfigures cleanly. Click on the appropriate SDK below for details.
+All five pixi tasks (`build`, `build-spinnaker`, `build-flycapture`, `build-pylon`, `build-arena`) share the same `./build` directory; switching tasks reconfigures cleanly. Click on the appropriate SDK below for details.
 
 <details>
   <summary>FLIR (PGR) Spinnaker SDK</summary>
@@ -244,6 +245,27 @@ cmake --build build --config Release --parallel
 ```
 
 Before running FicTrac, you may configure your camera (frame rate, resolution, etc) as desired using the SDK utilities.
+</details>
+
+<details>
+  <summary>LUCID Arena SDK (GigE cameras)</summary>
+
+1. Download and install the latest [Arena SDK](https://thinklucid.com/downloads-hub/). The SDK is proprietary and not on conda-forge.
+2. Build with the Arena task. FicTrac auto-detects the standard install location (`C:\Program Files\Lucid Vision Labs\Arena SDK`); if your SDK lives elsewhere, point CMake at it with `Arena_ROOT` (or the `ARENA_DIR` alias):
+```
+Arena_ROOT="C:\path\to\Arena SDK" pixi run build-arena
+```
+3. (vcpkg path, no pixi) — replace step 2 with:
+```
+cmake -S . -B build -A x64 -D CMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake -D ARENA=ON -D Arena_ROOT="C:\path\to\Arena SDK"
+cmake --build build --config Release --parallel
+```
+
+**Network setup (GigE):** the camera and the host NIC must be on the same subnet, and for full bandwidth the NIC should have **jumbo frames** enabled (MTU 9000). Confirm the camera streams first using LUCID's `ArenaView` utility. FicTrac enables packet resend and largest-packet auto-negotiation automatically.
+
+**Selecting the camera:** unlike the USB backends (which take a numeric index), set `src_fn` in your config file to the camera's **serial number** or **IP address** (e.g. `src_fn : 169.254.1.1`). A numeric index into the enumerated device list also works if you have a single camera.
+
+Before running FicTrac, you may configure your camera (frame rate, resolution, exposure, etc) as desired using the SDK utilities.
 </details>
 
 ### Configuration

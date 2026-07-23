@@ -1,0 +1,27 @@
+## FicTrac v2.1.2 config file (build date Jul 22 2026)
+c2a_cnrs_xy      : 
+c2a_cnrs_yz      : { 200, 160, 210, 160, 210, 170, 200, 170 }
+c2a_r            : { 1.209664, 1.210329, 1.209321 }
+c2a_src          : c2a_cnrs_yz
+c2a_t            : { -15.497492, -10.498342, 100.748664 }
+do_display       : y
+max_bad_frames   : -1
+opt_bound        : 0.35
+opt_do_global    : n
+opt_max_err      : -1.000000
+opt_max_evals    : 50
+opt_tol          : 0.001
+q_factor         : 6
+roi_c            : { 0.052964, 0.104226, 0.993142 }
+roi_circ         : { 257, 423, 262, 309, 333, 231, 445, 214, 514, 242, 529, 263, 566, 314, 584, 402 }
+roi_ignr         : { { 242, 426, 600, 425, 608, 539, 225, 532 }, { 332, 92, 347, 230, 522, 243, 573, 87 } }
+roi_r            : 0.162469
+save_debug       : n
+save_raw         : n
+sock_host        : 127.0.0.1
+sock_port        : 60000
+src_fn           : 169.254.227.159
+src_fps          : -1.000000
+thr_ratio        : 1.25
+thr_win_pc       : 0.25
+vfov             : 30

@@ -19,21 +19,26 @@ libopencv        = "*"   # provides OpenCVConfig.cmake; pulls ffmpeg transitivel
 # previous configure.
 
 # Default build (OpenCV camera input only)
-configure = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF"
+configure = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=OFF"
 build     = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure"] }
 
 # FLIR Spinnaker SDK build (auto-detects /opt/spinnaker etc.)
-configure-spinnaker = "cmake -S . -B build -DSPINNAKER=ON  -DFLYCAPTURE=OFF -DPYLON=OFF"
+configure-spinnaker = "cmake -S . -B build -DSPINNAKER=ON  -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=OFF"
 build-spinnaker     = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-spinnaker"] }
 
 # FLIR FlyCapture SDK build (legacy USB2 PGR cameras; needs -DPGR_DIR=...)
-configure-flycapture = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=ON  -DPYLON=OFF"
+configure-flycapture = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=ON  -DPYLON=OFF -DARENA=OFF"
 build-flycapture     = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-flycapture"] }
 
 # Basler Pylon SDK build (auto-detects /opt/pylon etc.; override with
 # -DPylon_ROOT= or the legacy -DBASLER_DIR=...)
-configure-pylon = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=ON"
+configure-pylon = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=ON -DARENA=OFF"
 build-pylon     = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-pylon"] }
+
+# LUCID Arena SDK build (LUCID GigE cameras; auto-detects the standard install,
+# override with -DArena_ROOT= or the -DARENA_DIR= alias)
+configure-arena = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=ON"
+build-arena     = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-arena"] }
 
 clean = "cmake -E rm -rf build"
 
@@ -41,11 +46,13 @@ clean = "cmake -E rm -rf build"
 # version that may not be installed. Clearing it at task level lets cmake call
 # vswhere internally and pick the newest VS on the machine automatically.
 [target.win-64.tasks]
-configure          = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
-configure-spinnaker  = { cmd = "cmake -S . -B build -DSPINNAKER=ON  -DFLYCAPTURE=OFF -DPYLON=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
-configure-flycapture = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=ON  -DPYLON=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
-configure-pylon      = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=ON",  env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
+configure          = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
+configure-spinnaker  = { cmd = "cmake -S . -B build -DSPINNAKER=ON  -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
+configure-flycapture = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=ON  -DPYLON=OFF -DARENA=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
+configure-pylon      = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=ON  -DARENA=OFF", env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
+configure-arena      = { cmd = "cmake -S . -B build -DSPINNAKER=OFF -DFLYCAPTURE=OFF -DPYLON=OFF -DARENA=ON",  env = { CMAKE_GENERATOR = "", CMAKE_GENERATOR_TOOLSET = "" } }
 build              = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure"] }
 build-spinnaker    = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-spinnaker"] }
 build-flycapture   = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-flycapture"] }
 build-pylon        = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-pylon"] }
+build-arena        = { cmd = "cmake --build build --config Release --parallel", depends-on = ["configure-arena"] }

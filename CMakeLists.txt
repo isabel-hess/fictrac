@@ -32,6 +32,7 @@ configure_file(
 option(SPINNAKER   "Use Spinnaker SDK to capture from FLIR/PGR cameras" OFF)
 option(FLYCAPTURE  "Use FlyCapture SDK to capture from legacy PGR USB2 cameras" OFF)
 option(PYLON       "Use Pylon SDK to capture from Basler cameras"               OFF)
+option(ARENA       "Use LUCID Arena SDK to capture from LUCID GigE cameras"     OFF)
 
 # find dependencies
 # Rely on CMAKE_PREFIX_PATH (set by pixi via $CONDA_PREFIX or by vcpkg's
@@ -44,7 +45,7 @@ find_package(NLopt CONFIG REQUIRED)
 find_package(Boost REQUIRED)
 
 # camera SDKs as INTERFACE IMPORTED targets
-if(SPINNAKER OR FLYCAPTURE OR PYLON)
+if(SPINNAKER OR FLYCAPTURE OR PYLON OR ARENA)
     add_library(fictrac_camera_sdk INTERFACE)
 endif()
 
@@ -95,6 +96,13 @@ elseif(PYLON)
     else()
         message(STATUS "Found Basler Pylon")
     endif()
+elseif(ARENA)
+    # Auto-detects the standard Arena SDK install location. Override with
+    # -DArena_ROOT= (or the -DARENA_DIR= alias) when the SDK is elsewhere.
+    find_package(Arena REQUIRED)
+    target_link_libraries(fictrac_camera_sdk INTERFACE Arena::Arena)
+    target_compile_definitions(fictrac_camera_sdk INTERFACE ARENA)
+    message(STATUS "Found LUCID Arena SDK: ${Arena_LIBRARY}")
 endif()
 
 # find sources to build
@@ -183,6 +191,14 @@ if(WIN32)
         get_filename_component(_sdk_lib_dir "${PGR_LIB}" DIRECTORY)
         string(REPLACE "/lib64/" "/bin64/" _sdk_bin_dir "${_sdk_lib_dir}")
         list(APPEND _runtime_dll_dirs "${_sdk_bin_dir}")
+    elseif(ARENA AND Arena_LIBRARY)
+        # Arena's runtime DLLs (Arena + the GenICam GCBase/GenApi/... DLLs)
+        # all live together in <sdk root>/x64Release, not a bin64 mirror.
+        # Arena_LIBRARY is <root>/lib64/Arena/Arena_v140.lib; walk up 3 levels.
+        get_filename_component(_arena_lib_dir "${Arena_LIBRARY}" DIRECTORY)
+        get_filename_component(_arena_lib64   "${_arena_lib_dir}" DIRECTORY)
+        get_filename_component(_arena_root    "${_arena_lib64}" DIRECTORY)
+        list(APPEND _runtime_dll_dirs "${_arena_root}/x64Release")
     endif()
     list(APPEND _runtime_dll_dirs "$ENV{CONDA_PREFIX}/Library/bin")
 

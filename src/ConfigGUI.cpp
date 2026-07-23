@@ -18,7 +18,9 @@
 #include "CVSource.h"
 #if defined(FLYCAPTURE) || defined(SPINNAKER)
 #include "PGRSource.h"
-#endif // FLYCAPTURE/SPINNAKER
+#elif defined(ARENA)
+#include "ArenaSource.h"
+#endif // FLYCAPTURE/SPINNAKER/ARENA
 
 /// OpenCV individual includes required by gcc?
 #include <opencv2/highgui.hpp>
@@ -173,7 +175,15 @@ ConfigGui::ConfigGui(string config_fn, string src_override)
     }
 
     /// Open the image source.
-#if defined(FLYCAPTURE) || defined(SPINNAKER)
+#if defined(ARENA)
+    // LUCID GigE cameras are selected by serial number or IP address (or a
+    // numeric index), so pass src_fn straight through as a string.
+    _source = std::make_shared<ArenaSource>(input_fn);
+    if (!_source->isOpen()) {
+        // then try loading as video file
+        _source = std::make_shared<CVSource>(input_fn);
+    }
+#elif defined(FLYCAPTURE) || defined(SPINNAKER)
     try {
         if (input_fn.size() > 2) { throw std::exception(); }
         // first try reading input as camera id
@@ -184,9 +194,9 @@ ConfigGui::ConfigGui(string config_fn, string src_override)
         // then try loading as video file
         _source = std::make_shared<CVSource>(input_fn);
     }
-#else // !FLYCAPTURE/SPINNAKER
+#else // !ARENA/FLYCAPTURE/SPINNAKER
     _source = std::make_shared<CVSource>(input_fn);
-#endif // FLYCAPTURE/SPINNAKER
+#endif // ARENA/FLYCAPTURE/SPINNAKER
     if (!_source || !_source->isOpen()) {
         LOG_ERR("Error! Could not open input frame source (%s)!", input_fn.c_str());
         return;

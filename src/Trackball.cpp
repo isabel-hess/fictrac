@@ -20,7 +20,9 @@
 #include "PGRSource.h"
 #elif defined(PYLON)
 #include "BaslerSource.h"
-#endif // FLYCAPTURE/SPINNAKER/PYLON
+#elif defined(ARENA)
+#include "ArenaSource.h"
+#endif // FLYCAPTURE/SPINNAKER/PYLON/ARENA
 
 /// OpenCV individual includes required by gcc?
 #include <opencv2/highgui.hpp>
@@ -113,7 +115,16 @@ Trackball::Trackball(string cfg_fn, string src_override)
     }
     shared_ptr<FrameSource> source;
     // try specific camera sdk first if available
-#if defined(FLYCAPTURE) || defined(SPINNAKER) || defined(PYLON)
+#if defined(ARENA)
+    // LUCID GigE cameras are selected by serial number or IP address (or a
+    // numeric index), so pass src_fn straight through as a string rather than
+    // parsing it as a small numeric camera id.
+    source = make_shared<ArenaSource>(src_fn);
+    if (!source->isOpen()) {
+        // fall back to OpenCV (e.g. src_fn is a video file for offline use)
+        source = make_shared<CVSource>(src_fn);
+    }
+#elif defined(FLYCAPTURE) || defined(SPINNAKER) || defined(PYLON)
     try {
         if (src_fn.size() > 2) { throw std::exception(); }
         // first try reading input as camera id
@@ -128,9 +139,9 @@ Trackball::Trackball(string cfg_fn, string src_override)
         // fall back to OpenCV
         source = make_shared<CVSource>(src_fn);
     }
-#else // !FLYCAPTURE/SPINNAKER/PYLON
+#else // !ARENA/FLYCAPTURE/SPINNAKER/PYLON
     source = make_shared<CVSource>(src_fn);
-#endif // FLYCAPTURE/SPINNAKER/PYLON
+#endif // ARENA/FLYCAPTURE/SPINNAKER/PYLON
     if (!source->isOpen()) {
         LOG_ERR("Error! Could not open input frame source (%s)!", src_fn.c_str());
         _active = false;
